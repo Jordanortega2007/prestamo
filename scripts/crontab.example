@@ -1,0 +1,54 @@
+# ============================================
+# Créditos Fáciles - Tareas Programadas (Cron)
+# ============================================
+# Instalar:
+#   crontab crontab.example
+# O editando:
+#   crontab -e
+# ============================================
+
+# ┌───────────── minuto (0-59)
+# │ ┌───────────── hora (0-23)
+# │ │ ┌───────────── día del mes (1-31)
+# │ │ │ ┌───────────── mes (1-12)
+# │ │ │ │ ┌───────────── día de la semana (0-7, domingo=0/7)
+# │ │ │ │ │
+# * * * * * comando
+
+# ── Backup de base de datos ──
+# Todos los días a las 4:00 AM
+0 4 * * * /usr/local/bin/backup.sh >> /var/log/creditosfaciles/cron-backup.log 2>&1
+
+# ── Sincronizar backups a la nube ──
+# Todos los días a las 5:00 AM (después del backup local)
+0 5 * * * /usr/local/bin/backup-s3.sh >> /var/log/creditosfaciles/cron-s3.log 2>&1
+
+# ── Renovación SSL ──
+# Dos veces al día (acme.sh ya lo hace automáticamente con systemd timer)
+# Solo si NO usas el contenedor ssl-renew
+# 0 3,15 * * * acme.sh --cron >> /var/log/creditosfaciles/cron-ssl.log 2>&1
+
+# ── Limpieza de logs del sistema ──
+# Primer día de cada mes
+0 6 1 * * find /var/log/creditosfaciles -name "*.log" -mtime +90 -delete
+
+# ── Health check ──
+# Cada 5 minutos
+*/5 * * * * curl -sf https://creditosfaciles.co/api/health > /dev/null 2>&1 || echo "Health check failed" | logger -t healthcheck
+
+# ============================================
+# Instalación:
+# ============================================
+# 1. Crear directorio de logs:
+#    mkdir -p /var/log/creditosfaciles
+#
+# 2. Copiar scripts a /usr/local/bin/:
+#    sudo ln -sf /var/www/creditosfaciles/scripts/backup.sh /usr/local/bin/backup.sh
+#    sudo ln -sf /var/www/creditosfaciles/scripts/backup-s3.sh /usr/local/bin/backup-s3.sh
+#
+# 3. Instalar crontab:
+#    crontab /var/www/creditosfaciles/scripts/crontab.example
+#
+# 4. Verificar:
+#    crontab -l
+#    tail -f /var/log/creditosfaciles/cron-backup.log

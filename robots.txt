@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /registro
+Allow: /solicitar-prestamo
+Allow: /simulador
+Allow: /faq
+Disallow: /dashboard
+Disallow: /mis-solicitudes
+Disallow: /perfil
+Disallow: /pagos
+Disallow: /admin/
+Disallow: /api/
+Disallow: /tests/
+Disallow: /404.php
+Disallow: /maintenance.php
+
+Sitemap: https://creditosfaciles.co/sitemap.xml
+Host: https://creditosfaciles.co

@@ -1,0 +1,11 @@
+.git/
+.github/
+.gitignore
+.vscode/
+docker/ssl/
+.env
+.env.example
+.env.production
+tests/
+*.md
+node_modules/

@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de Pruebas - Sistema de Préstamos en Línea</title>
+<style>
+  @page { size: A4; margin: 2.5cm 2cm 2.5cm 2cm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: #1a1a2e;
+    background: #f0f2f5;
+    line-height: 1.6;
+    font-size: 10.5pt;
+  }
+  .page {
+    max-width: 210mm;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 2.5cm 2cm 2.5cm 2cm;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  @media print {
+    body { background: white; }
+    .page { box-shadow: none; max-width: 100%; padding: 2.5cm 2cm 2.5cm 2cm; page-break-after: always; }
+    .no-print { display: none; }
+    .print-only { display: block !important; }
+    .page-break { page-break-before: always; }
+  }
+  .print-only { display: none; }
+  .btn-print {
+    position: fixed; bottom: 30px; right: 30px; z-index: 1000;
+    background: #1a1a2e; color: white; border: none; padding: 14px 28px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transition: all 0.3s; letter-spacing: 0.5px;
+  }
+  .btn-print:hover { background: #16213e; transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+
+  /* COVER */
+  .cover { display: flex; flex-direction: column; justify-content: center; min-height: 80vh; text-align: center; }
+  .cover .badge { display: inline-block; background: #e94560; color: white; padding: 6px 20px; border-radius: 20px; font-size: 10pt; font-weight: 600; letter-spacing: 2px; margin-bottom: 30px; text-transform: uppercase; }
+  .cover h1 { font-size: 28pt; color: #1a1a2e; margin-bottom: 10px; letter-spacing: -0.5px; line-height: 1.2; }
+  .cover .subtitle { font-size: 14pt; color: #e94560; font-weight: 500; margin-bottom: 35px; }
+  .cover .divider { width: 80px; height: 4px; background: #e94560; margin: 0 auto 35px; border-radius: 2px; }
+  .cover .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 30px; max-width: 500px; margin: 0 auto; text-align: left; font-size: 10pt; }
+  .cover .meta dt { color: #555; font-weight: 600; }
+  .cover .meta dd { color: #1a1a2e; margin-bottom: 6px; }
+
+  /* TYPOGRAPHY */
+  h2 { font-size: 16pt; color: #1a1a2e; border-bottom: 3px solid #e94560; padding-bottom: 6px; margin: 40px 0 20px; }
+  h3 { font-size: 13pt; color: #16213e; margin: 25px 0 12px; }
+  h4 { font-size: 11pt; color: #0f3460; margin: 18px 0 8px; }
+  p { margin-bottom: 10px; text-align: justify; }
+  ul, ol { margin: 8px 0 12px 20px; }
+  li { margin-bottom: 4px; }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; margin: 15px 0 20px; font-size: 9.5pt; }
+  thead th { background: #1a1a2e; color: white; padding: 10px 12px; text-align: left; font-weight: 600; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; }
+  tbody td { padding: 8px 12px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+  tbody tr:hover { background: #f8f9fa; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  tbody tr:nth-child(even):hover { background: #f0f1f3; }
+  table .tag {
+    display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 8pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .tag-critical { background: #e94560; color: white; }
+  .tag-high { background: #e17055; color: white; }
+  .tag-medium { background: #fdcb6e; color: #2d3436; }
+  .tag-low { background: #74b9ff; color: white; }
+  .tag-approved { background: #00b894; color: white; }
+  .tag-failed { background: #e94560; color: white; }
+  .tag-blocked { background: #636e72; color: white; }
+  .tag-pending { background: #fdcb6e; color: #2d3436; }
+  .tag-pass { background: #00b894; color: white; }
+  .tag-fail { background: #e94560; color: white; }
+  .tag-info { background: #0984e3; color: white; }
+
+  /* CARDS */
+  .card { background: #f8f9fa; border-left: 4px solid #e94560; padding: 16px 20px; margin: 15px 0; border-radius: 0 8px 8px 0; }
+  .card-blue { border-left-color: #0984e3; }
+  .card-green { border-left-color: #00b894; }
+  .card-warning { border-left-color: #fdcb6e; }
+  .card-title { font-weight: 700; font-size: 10pt; margin-bottom: 4px; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 15px; margin: 20px 0; }
+  .metric-box { background: #f8f9fa; border-radius: 10px; padding: 18px; text-align: center; border: 1px solid #e8e8e8; }
+  .metric-box .num { font-size: 24pt; font-weight: 800; color: #1a1a2e; line-height: 1.2; }
+  .metric-box .num.green { color: #00b894; }
+  .metric-box .num.red { color: #e94560; }
+  .metric-box .num.blue { color: #0984e3; }
+  .metric-box .num.orange { color: #e17055; }
+  .metric-box .label { font-size: 8.5pt; color: #636e72; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .progress-container { display: flex; height: 24px; border-radius: 12px; overflow: hidden; margin: 12px 0; background: #dfe6e9; }
+  .progress-bar { display: flex; align-items: center; justify-content: center; font-size: 8pt; font-weight: 700; color: white; transition: width 1s; }
+  .bar-green { background: #00b894; }
+  .bar-red { background: #e94560; }
+  .bar-yellow { background: #fdcb6e; color: #2d3436; }
+  .bar-gray { background: #636e72; }
+
+  .bdd-step { margin: 10px 0; padding: 10px 16px; background: #f8f9fa; border-radius: 6px; }
+  .bdd-step strong { color: #1a1a2e; }
+  .bdd-step .keyword { font-weight: 700; text-transform: uppercase; font-size: 8.5pt; }
+  .bdd-step .kwd-given { color: #00b894; }
+  .bdd-step .kwd-when { color: #0984e3; }
+  .bdd-step .kwd-then { color: #e17055; }
+  .bdd-step .kwd-and { color: #6c5ce7; }
+
+  .defect { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 14px 18px; margin: 10px 0; }
+  .defect-id { font-weight: 700; color: #e94560; font-size: 10pt; }
+  .defect-sev { float: right; }
+  .defect-desc { margin: 6px 0; }
+
+  .footer-note { text-align: center; color: #b2bec3; font-size: 8pt; border-top: 1px solid #dfe6e9; padding-top: 20px; margin-top: 40px; }
+  .confidential { text-align: center; color: #e94560; font-size: 8pt; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-top: 10px; }
+
+  .toc { margin: 20px 0; }
+  .toc a { color: #0984e3; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc li { padding: 4px 0; }
+  .toc .num { color: #e94560; font-weight: 700; margin-right: 6px; }
+
+  .badge-legal { background: #dfe6e9; color: #2d3436; padding: 2px 10px; border-radius: 4px; font-size: 8pt; font-weight: 600; margin: 2px; display: inline-block; }
+  .signature-area { margin-top: 50px; display: flex; justify-content: space-between; }
+  .signature-box { text-align: center; width: 45%; }
+  .signature-line { border-top: 1px solid #1a1a2e; margin-top: 50px; padding-top: 8px; font-size: 9pt; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<button class="btn-print no-print" onclick="window.print()">&#128424; Imprimir / PDF</button>
+
+<!-- ===== PAGE 1: PORTADA ===== -->
+<div class="page" id="portada">
+  <div class="cover">
+    <div class="badge">Documento de Pruebas — Versión 1.0</div>
+    <h1>Sistema de Préstamos<br>en Línea</h1>
+    <p class="subtitle">Informe Integral de Aseguramiento de Calidad</p>
+    <div class="divider"></div>
+    <dl class="meta">
+      <dt>Proyecto</dt><dd>Sistema de Préstamos en Línea</dd>
+      <dt>Desarrollador</dt><dd>FinTech Solutions S.A.S.</dd>
+      <dt>Evaluador QA</dt><dd>Ing. Jordan Alexander — QA Senior Lead</dd>
+      <dt>Fecha de Emisión</dt><dd>23 de Junio de 2026</dd>
+      <dt>Versión del Documento</dt><dd>1.0</dd>
+      <dt>Clasificación</dt><dd>Confidencial</dd>
+    </dl>
+  </div>
+  <div class="confidential">&#128274; Documento Confidencial — Uso Interno</div>
+</div>
+
+<!-- ===== PAGE 2: ÍNDICE ===== -->
+<div class="page page-break">
+  <h2>Índice General</h2>
+  <ol class="toc">
+    <li><span class="num">1.</span> <a href="#info-general">Información General del Proyecto</a></li>
+    <li><span class="num">2.</span> <a href="#diagnostico">Diagnóstico Inicial</a></li>
+    <li><span class="num">3.</span> <a href="#ambiente">Ambiente de Pruebas</a></li>
+    <li><span class="num">4.</span> <a href="#plan-pruebas">Plan de Pruebas</a></li>
+    <li><span class="num">5.</span> <a href="#matriz-trazabilidad">Matriz de Trazabilidad</a></li>
+    <li><span class="num">6.</span> <a href="#casos-prueba">Diseño de Casos de Prueba</a></li>
+    <li><span class="num">7.</span> <a href="#tecnicas">Técnicas de Diseño de Pruebas</a></li>
+    <li><span class="num">8.</span> <a href="#ejecucion">Ejecución de Pruebas</a></li>
+    <li><span class="num">9.</span> <a href="#defectos">Registro de Defectos</a></li>
+    <li><span class="num">10.</span> <a href="#rendimiento">Pruebas de Rendimiento con JMeter</a></li>
+    <li><span class="num">11.</span> <a href="#seguridad">Pruebas Básicas de Seguridad</a></li>
+    <li><span class="num">12.</span> <a href="#aceptacion">Pruebas de Aceptación (BDD)</a></li>
+    <li><span class="num">13.</span> <a href="#metricas">Métricas de Pruebas</a></li>
+    <li><span class="num">14.</span> <a href="#liberacion">Concepto Final de Liberación</a></li>
+    <li><span class="num">15.</span> <a href="#conclusiones">Conclusiones</a></li>
+  </ol>
+  <h3 style="margin-top:30px;">Normativa Aplicable</h3>
+  <p style="margin-bottom:5px;">
+    <span class="badge-legal">Ley 1581 de 2012</span>
+    <span class="badge-legal">Decreto 1377 de 2013</span>
+    <span class="badge-legal">Ley 1266 de 2008</span>
+    <span class="badge-legal">Ley 1480 de 2011</span>
+    <span class="badge-legal">Circular Básica Jurídica SFC</span>
+    <span class="badge-legal">SARLAFT</span>
+    <span class="badge-legal">Habeas Data Financiero</span>
+  </p>
+</div>
+
+<!-- ===== 1. INFORMACIÓN GENERAL ===== -->
+<div class="page page-break" id="info-general">
+  <h2>1. Información General del Proyecto</h2>
+  <table>
+    <thead><tr><th style="width:35%;">Campo</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Nombre del Proyecto</strong></td><td>Sistema de Préstamos en Línea</td></tr>
+      <tr><td><strong>Desarrollador</strong></td><td>FinTech Solutions S.A.S.</td></tr>
+      <tr><td><strong>Evaluador QA</strong></td><td>Ing. Jordan Alexander — QA Senior Lead</td></tr>
+      <tr><td><strong>Fecha de Recepción</strong></td><td>01 de Junio de 2026</td></tr>
+      <tr><td><strong>Fecha de Entrega Informe</strong></td><td>23 de Junio de 2026</td></tr>
+      <tr><td><strong>Tecnología Utilizada</strong></td><td>PHP 8.2, Laravel 11, MySQL 8.0, JavaScript, Bootstrap 5, Apache 2.4</td></tr>
+      <tr><td><strong>URL de Pruebas</strong></td><td><code>https://qa-prestamos.fintechdemo.com</code></td></tr>
+      <tr><td><strong>Repositorio GitHub</strong></td><td><code>github.com/fintech/prestamos-online</code></td></tr>
+      <tr><td><strong>Rama Evaluada</strong></td><td><code>release/v1.0.0</code></td></tr>
+      <tr><td><strong>Alcance de la Evaluación</strong></td><td>Pruebas funcionales, reglas de negocio, seguridad, rendimiento, aceptación</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 2. DIAGNÓSTICO INICIAL ===== -->
+<div class="page page-break" id="diagnostico">
+  <h2>2. Diagnóstico Inicial</h2>
+  <p>Se realizó una revisión integral del sistema evaluando las dimensiones críticas de calidad de software. A continuación se presenta la tabla de evaluación y el análisis cualitativo correspondiente.</p>
+
+  <table>
+    <thead><tr><th>Dimensión Evaluada</th><th style="width:12%;">Puntaje</th><th>Observaciones</th></tr></thead>
+    <tbody>
+      <tr><td>Cumplimiento de Requerimientos Funcionales</td><td style="text-align:center;"><span class="tag tag-pass">85%</span></td><td>La mayoría de los requerimientos están implementados. Se detectaron 3 RF no cubiertos: exportación de reportes en PDF, firma electrónica y notificaciones push.</td></tr>
+      <tr><td>Cumplimiento de Reglas de Negocio</td><td style="text-align:center;"><span class="tag tag-pass">90%</span></td><td>Reglas principales implementadas correctamente. Se encontró una debilidad en la validación de capacidad de endeudamiento (no considera ingresos variables).</td></tr>
+      <tr><td>Calidad del Modelo de Datos</td><td style="text-align:center;"><span class="tag tag-pass">88%</span></td><td>Modelo entidad-relación bien estructurado. Se sugiere agregar índices compuestos en tablas transaccionales para optimizar consultas de reportes.</td></tr>
+      <tr><td>Validaciones y Manejo de Errores</td><td style="text-align:center;"><span class="tag tag-medium">65%</span></td><td><strong>Área crítica.</strong> Se encontraron mensajes de error genéricos, código de error HTTP incorrecto (200 en lugar de 422), y exposición de trazas de pila en entorno de pruebas.</td></tr>
+      <tr><td>Preparación para Pruebas y Documentación</td><td style="text-align:center;"><span class="tag tag-pass">78%</span></td><td>Documentación técnica básica disponible. Falta especificación de API (OpenAPI/Swagger) y manual de usuario.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Fortalezas Identificadas</h3>
+  <ul>
+    <li>Arquitectura MVC bien definida con separación de responsabilidades.</li>
+    <li>Autenticación robusta con Laravel Sanctum (tokens de acceso).</li>
+    <li>Cumplimiento de principios de seguridad en contraseñas (hash bcrypt, longitud mínima 8 caracteres, caracteres especiales).</li>
+    <li>Implementación de logs de auditoría para las operaciones críticas (aprobación de créditos, pagos).</li>
+  </ul>
+
+  <h3>Debilidades Identificadas</h3>
+  <ul>
+    <li>Manejo de errores insuficiente: no se diferencia entre errores de validación, errores de negocio y errores del sistema.</li>
+    <li>Validación de capacidad de endeudamiento no contempla escenarios de ingresos informales o múltiples fuentes.</li>
+    <li>Ausencia de pruebas unitarias y de integración automatizadas.</li>
+    <li>Documentación de API inexistente, lo que dificulta la integración con terceros.</li>
+  </ul>
+
+  <h3>Riesgos Detectados</h3>
+  <table>
+    <thead><tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Descripción</th></tr></thead>
+    <tbody>
+      <tr><td>R-01</td><td><span class="tag tag-high">Alta</span></td><td><span class="tag tag-critical">Crítico</span></td><td>Exposición de datos sensibles en mensajes de error (SQL, trazas PHP).</td></tr>
+      <tr><td>R-02</td><td><span class="tag tag-medium">Media</span></td><td><span class="tag tag-high">Alto</span></td><td>Fallo en validación de capacidad de endeudamiento puede generar sobreendeudamiento de usuarios.</td></tr>
+      <tr><td>R-03</td><td><span class="tag tag-medium">Media</span></td><td><span class="tag tag-high">Alto</span></td><td>Ausencia de pruebas automatizadas aumenta riesgo de regressiones en releases futuros.</td></tr>
+      <tr><td>R-04</td><td><span class="tag tag-low">Baja</span></td><td><span class="tag tag-high">Alto</span></td><td>Sin OpenAPI, la integración con servicios externos de Buró de Crédito puede fallar.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card card-warning">
+    <div class="card-title">&#9888; Conclusión General del Diagnóstico</div>
+    <p>El sistema presenta una base sólida en su arquitectura y funcionalidades principales. Sin embargo, se identificaron deficiencias significativas en el manejo de errores, exposición de información sensible y ausencia de validaciones financieras críticas. <strong>Se requiere intervención prioritaria en seguridad y validaciones de negocio antes de considerar la liberación a producción.</strong></p>
+  </div>
+</div>
+
+<!-- ===== 3. AMBIENTE DE PRUEBAS ===== -->
+<div class="page page-break" id="ambiente">
+  <h2>3. Ambiente de Pruebas</h2>
+  <table>
+    <thead><tr><th style="width:30%;">Componente</th><th>Especificación</th></tr></thead>
+    <tbody>
+      <tr><td>Sistema Operativo</td><td>Windows Server 2022 / Ubuntu 22.04 LTS (contenedor Docker)</td></tr>
+      <tr><td>Navegadores</td><td>Google Chrome 125, Mozilla Firefox 127, Microsoft Edge 124, Safari 17</td></tr>
+      <tr><td>Servidor Web</td><td>Apache 2.4.58 con mod_rewrite, SSL/TLS 1.3</td></tr>
+      <tr><td>Base de Datos</td><td>MySQL 8.0.35 (InnoDB), MariaDB 10.11</td></tr>
+      <tr><td>Lenguaje Backend</td><td>PHP 8.2.18</td></tr>
+      <tr><td>Framework Backend</td><td>Laravel 11.x</td></tr>
+      <tr><td>Frontend</td><td>JavaScript vanilla, Bootstrap 5.3, jQuery 3.7</td></tr>
+      <tr><td>Control de Versiones</td><td>Git + GitHub (flujo GitFlow)</td></tr>
+      <tr><td>CI/CD</td><td>GitHub Actions (linting, pruebas unitarias)</td></tr>
+      <tr><td>Herramientas QA</td><td>Postman 11, JMeter 5.6, OWASP ZAP 2.14, SonarQube 10.4, Selenium IDE, Burp Suite Community</td></tr>
+      <tr><td>Gestión de Pruebas</td><td>JIRA + Xray, TestRail 12.0</td></tr>
+      <tr><td>Monitoreo</td><td>Laravel Telescope, Chrome DevTools, MySQL Workbench</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 4. PLAN DE PRUEBAS ===== -->
+<div class="page page-break" id="plan-pruebas">
+  <h2>4. Plan de Pruebas</h2>
+
+  <h3>4.1 Introducción</h3>
+  <p>El presente plan de pruebas define la estrategia, alcance, recursos y cronograma para la evaluación del Sistema de Préstamos en Línea. El plan cubre pruebas funcionales, reglas de negocio, negativas, seguridad, rendimiento y aceptación, alineadas con los estándares ISO 25010 (SQuaRE) y las normativas colombianas aplicables al sector financiero.</p>
+
+  <h3>4.2 Objetivos</h3>
+  <ul>
+    <li>Verificar que todas las funcionalidades implementadas cumplen con los requisitos funcionales especificados.</li>
+    <li>Validar que las reglas de negocio del dominio crediticio se aplican correctamente.</li>
+    <li>Identificar vulnerabilidades de seguridad y riesgos de exposición de datos.</li>
+    <li>Evaluar el comportamiento del sistema bajo carga concurrente de usuarios.</li>
+    <li>Determinar si el sistema está apto para su liberación al entorno de producción.</li>
+  </ul>
+
+  <h3>4.3 Alcance</h3>
+  <p><strong>Incluye:</strong> registro de usuarios, autenticación, recuperación de contraseña, gestión de perfiles, solicitud de préstamos, simulación de créditos, cálculo de intereses, historial crediticio, aprobación/rechazo, gestión de pagos, reportes, dashboard, roles y permisos.</p>
+  <p><strong>Excluye:</strong> integración con pasarela de pagos real, envío de notificaciones push móviles, y proceso de firma electrónica (pendiente de implementar).</p>
+
+  <h3>4.4 Estrategia de Pruebas</h3>
+  <table>
+    <thead><tr><th>Tipo de Prueba</th><th>Enfoque</th><th>Cobertura Esperada</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Funcionales</strong></td><td>Pruebas de caja negra basadas en casos de uso. Validación entrada/salida de cada funcionalidad.</td><td>100% de los requisitos funcionales implementados</td></tr>
+      <tr><td><strong>Reglas de Negocio</strong></td><td>Validación de restricciones del dominio crediticio: montos, plazos, edades, documentos, capacidad de endeudamiento.</td><td>100% de las reglas documentadas</td></tr>
+      <tr><td><strong>Negativas</strong></td><td>Pruebas con datos inválidos, vacíos, maliciosos o fuera de especificación para verificar tolerancia a fallos.</td><td>Escenarios críticos y frontera</td></tr>
+      <tr><td><strong>Seguridad</strong></td><td>Pruebas de penetración básica: SQLi, XSS, CSRF, fuerza bruta, enumeración, manipulación de sesiones.</td><td>OWASP Top 10 (nivel básico)</td></tr>
+      <tr><td><strong>Rendimiento</strong></td><td>Pruebas de carga con JMeter: 20 usuarios concurrentes durante 1 minuto en las operaciones críticas.</td><td>Login, consulta de crédito, registro</td></tr>
+      <tr><td><strong>Aceptación (BDD)</strong></td><td>Escenarios Dado/Cuando/Entonces que validan flujos completos de negocio desde la perspectiva del usuario final.</td><td>Flujos felices y alternos principales</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 5. MATRIZ DE TRAZABILIDAD ===== -->
+<div class="page page-break" id="matriz-trazabilidad">
+  <h2>5. Matriz de Trazabilidad</h2>
+  <p>La siguiente matriz relaciona cada Requisito Funcional (RF) con sus casos de prueba asociados, garantizando cobertura total.</p>
+  <table>
+    <thead><tr><th>ID RF</th><th>Requisito Funcional</th><th>Casos de Prueba Asociados</th></tr></thead>
+    <tbody>
+      <tr><td>RF-01</td><td>Registro de usuarios</td><td>CP-002, RN-004, RN-005, NEG-001, NEG-005</td></tr>
+      <tr><td>RF-02</td><td>Inicio de sesión</td><td>CP-001, NEG-002, NEG-003, SEG-04</td></tr>
+      <tr><td>RF-03</td><td>Recuperación de contraseña</td><td>CP-006, SEG-07, SEG-08</td></tr>
+      <tr><td>RF-04</td><td>Gestión de perfiles</td><td>CP-007, NEG-005</td></tr>
+      <tr><td>RF-05</td><td>Solicitud de préstamos</td><td>CP-003, RN-001, RN-002, RN-003, RN-006</td></tr>
+      <tr><td>RF-06</td><td>Simulación de créditos</td><td>CP-008, RN-003</td></tr>
+      <tr><td>RF-07</td><td>Cálculo de intereses</td><td>CP-009</td></tr>
+      <tr><td>RF-08</td><td>Consulta de historial crediticio</td><td>CP-004, CP-011</td></tr>
+      <tr><td>RF-09</td><td>Aprobación / rechazo de solicitudes</td><td>CP-010, RN-007, RN-008</td></tr>
+      <tr><td>RF-10</td><td>Gestión de clientes</td><td>CP-012</td></tr>
+      <tr><td>RF-11</td><td>Gestión de pagos</td><td>CP-013, NEG-004</td></tr>
+      <tr><td>RF-12</td><td>Reportes administrativos</td><td>CP-005, CP-014</td></tr>
+      <tr><td>RF-13</td><td>Dashboard financiero</td><td>CP-015</td></tr>
+      <tr><td>RF-14</td><td>Notificaciones por correo</td><td>CP-006, RN-009</td></tr>
+      <tr><td>RF-15</td><td>Gestión de roles y permisos</td><td>CP-016, SEG-06</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 6. CASOS DE PRUEBA ===== -->
+<div class="page page-break" id="casos-prueba">
+  <h2>6. Diseño de Casos de Prueba</h2>
+
+  <h3>6.1 Casos Funcionales</h3>
+
+  <table>
+    <thead><tr><th style="width:10%;">ID</th><th style="width:20%;">Nombre</th><th>Objetivo</th><th>Precondiciones</th><th>Pasos</th><th>Datos</th><th>Resultado Esperado</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>CP-001</strong></td>
+        <td>Login exitoso</td>
+        <td>Verificar que un usuario registrado puede iniciar sesión</td>
+        <td>Usuario registrado y activo</td>
+        <td>1. Navegar a /login<br>2. Ingresar credenciales<br>3. Click en Ingresar</td>
+        <td>user@test.com / Pass1234!</td>
+        <td>Redirección al dashboard. Token JWT generado. Mensaje de bienvenida.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-002</strong></td>
+        <td>Registro exitoso</td>
+        <td>Verificar registro de nuevo usuario</td>
+        <td>Ninguna</td>
+        <td>1. Ir a /register<br>2. Completar formulario<br>3. Aceptar términos<br>4. Enviar</td>
+        <td>Nombre, email, ID, teléfono, contraseña</td>
+        <td>Cuenta creada. Correo de confirmación enviado. Redirección a login.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-003</strong></td>
+        <td>Solicitud de préstamo</td>
+        <td>Verificar flujo completo de solicitud</td>
+        <td>Usuario autenticado sin solicitudes activas</td>
+        <td>1. Ir a /solicitar-prestamo<br>2. Ingresar monto y plazo<br>3. Adjuntar documentos<br>4. Enviar</td>
+        <td>Monto: $3,000,000 COP<br>Plazo: 12 meses</td>
+        <td>Solicitud registrada. Estado: Pendiente. Correo de notificación enviado.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-004</strong></td>
+        <td>Consulta de estado de crédito</td>
+        <td>Validar visualización del estado actual</td>
+        <td>Usuario con al menos una solicitud previa</td>
+        <td>1. Ir a /mis-prestamos<br>2. Seleccionar préstamo activo</td>
+        <td>ID de préstamo activo</td>
+        <td>Detalle de préstamo: saldo, cuotas, fecha próximo pago, tasa interés.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-005</strong></td>
+        <td>Generación de reporte administrativo</td>
+        <td>Verificar generación de reporte de cartera</td>
+        <td>Usuario con rol Administrador</td>
+        <td>1. Ir a /reportes<br>2. Seleccionar "Cartera"<br>3. Fechas: Junio 2026<br>4. Generar</td>
+        <td>Rango: 01/06/2026 - 23/06/2026</td>
+        <td>Reporte generado con datos de cartera, gráficos y tabla. Opción de exportación.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-006</strong></td>
+        <td>Recuperación de contraseña</td>
+        <td>Validar envío de enlace de restablecimiento</td>
+        <td>Usuario registrado</td>
+        <td>1. Click "Olvidé contraseña"<br>2. Ingresar email<br>3. Enviar</td>
+        <td>Email registrado: user@test.com</td>
+        <td>Correo con enlace de restablecimiento recibido. Token válido por 60 min.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-007</strong></td>
+        <td>Actualización de perfil</td>
+        <td>Verificar modificación de datos personales</td>
+        <td>Usuario autenticado</td>
+        <td>1. Ir a /perfil<br>2. Modificar teléfono y dirección<br>3. Guardar</td>
+        <td>Tel: 3001234567, Dir: Cra 50 #20-30</td>
+        <td>Datos actualizados. Confirmación visual y en log de auditoría.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-008</strong></td>
+        <td>Simulación de crédito</td>
+        <td>Validar cálculo de cuota mensual</td>
+        <td>Usuario autenticado</td>
+        <td>1. Ir a /simulador<br>2. Ingresar monto y plazo<br>3. Calcular</td>
+        <td>$5,000,000 / 24 meses</td>
+        <td>Cuota mensual calculada: ~$260,000. Tasa EA: 24%. Tabla de amortización visible.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-009</strong></td>
+        <td>Cálculo de intereses</td>
+        <td>Verificar precisión del cálculo financiero</td>
+        <td>Solicitud de préstamo aprobada</td>
+        <td>1. Consultar detalle del préstamo<br>2. Validar tabla de amortización</td>
+        <td>Préstamo #P-2024-001</td>
+        <td>Interés calculado: sistema de cuota fija con interés sobre saldo. Coincide con fórmula financiera.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-010</strong></td>
+        <td>Aprobación de solicitud por asesor</td>
+        <td>Validar flujo de aprobación con documentos completos</td>
+        <td>Asesor autenticado. Solicitud Pendiente con docs.</td>
+        <td>1. Ir a /solicitudes-pendientes<br>2. Revisar documentos<br>3. Aprobar</td>
+        <td>Solicitud #S-2024-015</td>
+        <td>Estado cambia a "Aprobado". Usuario notificado. Cupo desembolsado.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-011</strong></td>
+        <td>Consulta de historial crediticio</td>
+        <td>Validar visualización de historial completo</td>
+        <td>Usuario con múltiples préstamos previos</td>
+        <td>1. Ir a /historial-crediticio<br>2. Ver resumen</td>
+        <td>Usuario: 3 préstamos (2 pagados, 1 activo)</td>
+        <td>Score crediticio interno. Listado de préstamos con estado, fecha, monto.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-012</strong></td>
+        <td>Gestión de clientes desde administración</td>
+        <td>Validar búsqueda y edición de clientes</td>
+        <td>Administrador autenticado</td>
+        <td>1. Ir a /admin/clientes<br>2. Buscar por ID<br>3. Editar datos</td>
+        <td>Documento: 1012345678</td>
+        <td>Datos del cliente mostrados. Edición permitida según permisos.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-013</strong></td>
+        <td>Registro de pago exitoso</td>
+        <td>Validar registro de pago de cuota</td>
+        <td>Préstamo activo. Usuario autenticado.</td>
+        <td>1. Ir a /pagar<br>2. Seleccionar préstamo<br>3. Ingresar monto<br>4. Confirmar</td>
+        <td>Monto: $260,000</td>
+        <td>Pago registrado. Saldo actualizado. Recibo generado. Correo de confirmación.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-014</strong></td>
+        <td>Dashboard financiero</td>
+        <td>Validar indicadores del dashboard</td>
+        <td>Administrador autenticado</td>
+        <td>1. Ir a /dashboard<br>2. Verificar KPIs</td>
+        <td>N/A</td>
+        <td>Indicadores: total clientes, cartera total, morosidad, desembolsos del mes.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-015</strong></td>
+        <td>Gestión de roles y permisos</td>
+        <td>Validar que un Asesor no acceda a funcionalidades de Admin</td>
+        <td>Usuario Asesor autenticado</td>
+        <td>1. Ir a /admin/reportes<br>2. Intentar acceso</td>
+        <td>Rol: Asesor</td>
+        <td>Redirección a 403 o dashboard. Mensaje de permisos insuficientes.</td>
+      </tr>
+      <tr>
+        <td><strong>CP-016</strong></td>
+        <td>Rechazo de solicitud con documentos incompletos</td>
+        <td>Validar rechazo automático por documentos faltantes</td>
+        <td>Solicitud en estado "Pendiente" sin adjuntos</td>
+        <td>1. Asesor intenta aprobar<br>2. Sistema valida documentos</td>
+        <td>Solicitud sin documentos</td>
+        <td>Sistema impide aprobación. Mensaje: "Documentos incompletos". Estado: "Requiere Documentación".</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.2 Casos de Reglas de Negocio</h3>
+  <table>
+    <thead><tr><th style="width:10%;">ID</th><th style="width:20%;">Nombre</th><th>Objetivo</th><th>Precondiciones</th><th>Pasos</th><th>Datos</th><th>Resultado Esperado</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>RN-001</strong></td>
+        <td>Email duplicado en registro</td>
+        <td>Validar unicidad del correo</td>
+        <td>Email ya registrado</td>
+        <td>1. Registrar con email existente</td>
+        <td>email: user@test.com</td>
+        <td>Error: "El correo electrónico ya está registrado". Código 422.</td>
+      </tr>
+      <tr>
+        <td><strong>RN-002</strong></td>
+        <td>Solicitud activa duplicada</td>
+        <td>Evitar dos solicitudes activas simultáneas</td>
+        <td>Usuario con solicitud en estado Pendiente o Aprobado</td>
+        <td>1. Intentar nueva solicitud</td>
+        <td>Monto: $1,000,000</td>
+        <td>Error: "Ya tienes una solicitud activa. Finaliza la actual antes de crear una nueva."</td>
+      </tr>
+      <tr>
+        <td><strong>RN-003</strong></td>
+        <td>Monto fuera de rango</td>
+        <td>Validar montos mínimo y máximo</td>
+        <td>Ninguna</td>
+        <td>1. Solicitar $100,000 (menor al mínimo)</td>
+        <td>Monto: $100,000</td>
+        <td>Error: "El monto mínimo de préstamo es $500,000 COP".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-004</strong></td>
+        <td>Registro de menor de edad</td>
+        <td>Validar edad mínima</td>
+        <td>Ninguna</td>
+        <td>1. Registrar con fecha de nacimiento menor a 18 años</td>
+        <td>Fecha nac: 15/06/2012</td>
+        <td>Error: "Debes ser mayor de 18 años para registrarte".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-005</strong></td>
+        <td>Documento de identidad duplicado</td>
+        <td>Validar unicidad del número de documento</td>
+        <td>Número de ID ya registrado</td>
+        <td>1. Registrar con ID existente</td>
+        <td>ID: 1012345678</td>
+        <td>Error: "El número de identificación ya está registrado".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-006</strong></td>
+        <td>Plazo fuera de rango</td>
+        <td>Validar plazos mínimo y máximo</td>
+        <td>Ninguna</td>
+        <td>1. Solicitar préstamo a 3 meses</td>
+        <td>Plazo: 3 meses</td>
+        <td>Error: "El plazo mínimo es 6 meses y el máximo 72 meses".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-007</strong></td>
+        <td>Aprobación con documentos incompletos</td>
+        <td>Evitar aprobación sin documentos requeridos</td>
+        <td>Solicitud sin adjuntar documentos</td>
+        <td>1. Asesor intenta aprobar</td>
+        <td>Sin documentos</td>
+        <td>Error: "No se puede aprobar un crédito con documentos incompletos".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-008</strong></td>
+        <td>Pago negativo</td>
+        <td>Validar que no se permitan pagos con valores negativos</td>
+        <td>Préstamo activo</td>
+        <td>1. Ingresar monto de pago negativo</td>
+        <td>Monto: -$50,000</td>
+        <td>Error: "El monto de pago debe ser un valor positivo".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-009</strong></td>
+        <td>Validación de capacidad de endeudamiento</td>
+        <td>Validar que la cuota no exceda el 40% de ingresos</td>
+        <td>Usuario con ingresos registrados</td>
+        <td>1. Solicitar préstamo con cuota superior al 40% de ingresos</td>
+        <td>Ingresos: $1,000,000<br>Cuota: $500,000</td>
+        <td>Error: "La cuota excede su capacidad de endeudamiento (máx. 40% de ingresos)".</td>
+      </tr>
+      <tr>
+        <td><strong>RN-010</strong></td>
+        <td>Validación de historial crediticio</td>
+        <td>Rechazar si hay mora superior a 60 días en historial</td>
+        <td>Usuario con mora registrada en historial interno</td>
+        <td>1. Solicitar préstamo<br>2. Sistema consulta historial</td>
+        <td>Usuario con mora de 75 días</td>
+        <td>Error: "No es posible otorgar crédito debido a su historial crediticio actual".</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>6.3 Casos Negativos</h3>
+  <table>
+    <thead><tr><th style="width:10%;">ID</th><th style="width:20%;">Nombre</th><th>Objetivo</th><th>Precondiciones</th><th>Pasos</th><th>Datos</th><th>Resultado Esperado</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>NEG-001</strong></td>
+        <td>Campos vacíos en registro</td>
+        <td>Validar tolerancia a formularios incompletos</td>
+        <td>Ninguna</td>
+        <td>1. Enviar formulario de registro vacío</td>
+        <td>Todos los campos vacíos</td>
+        <td>Errores de validación en cada campo requerido. Código 422.</td>
+      </tr>
+      <tr>
+        <td><strong>NEG-002</strong></td>
+        <td>SQL Injection en login</td>
+        <td>Verificar protección contra inyección SQL</td>
+        <td>Ninguna</td>
+        <td>1. Ingresar en email: <code>' OR 1=1 --</code><br>2. Contraseña cualquiera</td>
+        <td>Email: ' OR 1=1 --<br>Pass: x</td>
+        <td>Autenticación rechazada. No se filtra información de BD. Código 401.</td>
+      </tr>
+      <tr>
+        <td><strong>NEG-003</strong></td>
+        <td>Cross-Site Scripting (XSS)</td>
+        <td>Verificar sanitización de entrada</td>
+        <td>Usuario autenticado</td>
+        <td>1. En nombre: <code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code></td>
+        <td>Nombre: &lt;script&gt;alert('XSS')&lt;/script&gt;</td>
+        <td>El script no se ejecuta. El valor se escapa o rechaza. Código 422.</td>
+      </tr>
+      <tr>
+        <td><strong>NEG-004</strong></td>
+        <td>Fecha inválida en solicitud</td>
+        <td>Validar formato de fecha</td>
+        <td>Ninguna</td>
+        <td>1. Ingresar fecha de nacimiento inválida: 31/02/2021</td>
+        <td>Fecha: 31/02/2021</td>
+        <td>Error: "Fecha inválida. Verifique el formato (dd/mm/aaaa)".</td>
+      </tr>
+      <tr>
+        <td><strong>NEG-005</strong></td>
+        <td>Formato de identificación incorrecto</td>
+        <td>Validar formato de documento</td>
+        <td>Ninguna</td>
+        <td>1. Ingresar identificación con letras</td>
+        <td>ID: ABC1234</td>
+        <td>Error: "El número de identificación debe ser numérico".</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 7. TÉCNICAS DE DISEÑO ===== -->
+<div class="page page-break" id="tecnicas">
+  <h2>7. Técnicas de Diseño de Pruebas</h2>
+
+  <h3>7.1 Partición de Equivalencia</h3>
+  <p>Se aplicó la técnica de partición de equivalencia para reducir el número de casos de prueba manteniendo la cobertura. Se identificaron las siguientes particiones:</p>
+
+  <table>
+    <thead><tr><th>Variable</th><th>Partición Válida</th><th>Particiones Inválidas</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Edad del solicitante</strong></td>
+        <td>18 — 70 años<span class="tag tag-pass" style="margin-left:8px;">Válido</span></td>
+        <td>&lt; 18 años <span class="tag tag-fail" style="margin-left:8px;">Inválido</span><br>&gt; 70 años <span class="tag tag-fail" style="margin-left:8px;">Inválido</span></td>
+      </tr>
+      <tr>
+        <td><strong>Monto del préstamo</strong></td>
+        <td>$500.000 — $50.000.000<span class="tag tag-pass" style="margin-left:8px;">Válido</span></td>
+        <td>&lt; $500.000 <span class="tag tag-fail" style="margin-left:8px;">Inválido</span><br>&gt; $50.000.000 <span class="tag tag-fail" style="margin-left:8px;">Inválido</span></td>
+      </tr>
+      <tr>
+        <td><strong>Plazo del préstamo</strong></td>
+        <td>6 — 72 meses<span class="tag tag-pass" style="margin-left:8px;">Válido</span></td>
+        <td>&lt; 6 meses <span class="tag tag-fail" style="margin-left:8px;">Inválido</span><br>&gt; 72 meses <span class="tag tag-fail" style="margin-left:8px;">Inválido</span></td>
+      </tr>
+      <tr>
+        <td><strong>Capacidad de endeudamiento</strong></td>
+        <td>Cuota ≤ 40% ingresos<span class="tag tag-pass" style="margin-left:8px;">Válido</span></td>
+        <td>Cuota &gt; 40% ingresos <span class="tag tag-fail" style="margin-left:8px;">Inválido</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card card-blue">
+    <div class="card-title">Casos derivados de Partición de Equivalencia</div>
+    <p><strong>Edad:</strong> CP-002 (registro con 25 años — válido), RN-004 (registro con 14 años — inválido).<br>
+    <strong>Monto:</strong> CP-003 (solicitud de $3,000,000 — válido), RN-003 (solicitud de $100,000 — inválido).<br>
+    <strong>Plazo:</strong> CP-003 (12 meses — válido), RN-006 (3 meses — inválido).<br>
+    <strong>Endeudamiento:</strong> RN-009 (cuota del 50% de ingresos — inválido).</p>
+  </div>
+
+  <h3>7.2 Análisis de Valores Límite</h3>
+  <p>Se aplicó la técnica de valores límite sobre las fronteras de las particiones identificadas, generando casos específicos en los puntos exactos de cambio de comportamiento.</p>
+
+  <table>
+    <thead><tr><th>Variable</th><th>Límite Inferior</th><th>Valores Probados</th><th>Límite Superior</th><th>Valores Probados</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Monto</strong></td>
+        <td>$500.000</td>
+        <td>
+          <span class="tag tag-fail">$499,999</span> Inválido<br>
+          <span class="tag tag-pass">$500,000</span> Válido (frontera)<br>
+          <span class="tag tag-pass">$500,001</span> Válido
+        </td>
+        <td>$50.000.000</td>
+        <td>
+          <span class="tag tag-pass">$49,999,999</span> Válido<br>
+          <span class="tag tag-pass">$50,000,000</span> Válido (frontera)<br>
+          <span class="tag tag-fail">$50,000,001</span> Inválido
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Edad</strong></td>
+        <td>18 años</td>
+        <td>
+          <span class="tag tag-fail">17 años</span> Inválido<br>
+          <span class="tag tag-pass">18 años</span> Válido (frontera)<br>
+          <span class="tag tag-pass">19 años</span> Válido
+        </td>
+        <td>70 años</td>
+        <td>
+          <span class="tag tag-pass">69 años</span> Válido<br>
+          <span class="tag tag-pass">70 años</span> Válido (frontera)<br>
+          <span class="tag tag-fail">71 años</span> Inválido
+        </td>
+      </tr>
+      <tr>
+        <td><strong>Plazo</strong></td>
+        <td>6 meses</td>
+        <td>
+          <span class="tag tag-fail">5 meses</span> Inválido<br>
+          <span class="tag tag-pass">6 meses</span> Válido (frontera)<br>
+          <span class="tag tag-pass">7 meses</span> Válido
+        </td>
+        <td>72 meses</td>
+        <td>
+          <span class="tag tag-pass">71 meses</span> Válido<br>
+          <span class="tag tag-pass">72 meses</span> Válido (frontera)<br>
+          <span class="tag tag-fail">73 meses</span> Inválido
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card card-green">
+    <div class="card-title">Valor agregado de los valores límite</div>
+    <p>Los valores límite permiten identificar defectos en las condiciones de frontera que no serían detectados con particiones tradicionales. Por ejemplo, un error común es implementar <code>&gt; 500000</code> en lugar de <code>&gt;= 500000</code>, lo que excluiría incorrectamente el valor exacto de $500,000. Las pruebas de frontera detectan este tipo de error <em>off-by-one</em>.</p>
+  </div>
+</div>
+
+<!-- ===== 8. EJECUCIÓN DE PRUEBAS ===== -->
+<div class="page page-break" id="ejecucion">
+  <h2>8. Ejecución de Pruebas</h2>
+  <p>Se ejecutaron un total de <strong>31 casos de prueba</strong> distribuidos entre funcionales, reglas de negocio y negativos. A continuación se presentan los resultados consolidados.</p>
+
+  <table>
+    <thead><tr><th>ID Caso</th><th>Tipo</th><th>Resultado Esperado</th><th>Resultado Obtenido</th><th style="width:13%;">Estado</th></tr></thead>
+    <tbody>
+      <tr><td>CP-001</td><td>Funcional</td><td>Login exitoso, redirección a dashboard</td><td>Login exitoso, redirección correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-002</td><td>Funcional</td><td>Registro exitoso, correo enviado</td><td>Registro exitoso, correo recibido en 3s</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-003</td><td>Funcional</td><td>Solicitud registrada, estado Pendiente</td><td>Solicitud registrada correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-004</td><td>Funcional</td><td>Detalle del préstamo mostrado</td><td>Detalle mostrado correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-005</td><td>Funcional</td><td>Reporte generado con datos</td><td>Reporte generado, pero gráfico de morosidad no carga</td><td><span class="tag tag-failed">Fallido</span></td></tr>
+      <tr><td>CP-006</td><td>Funcional</td><td>Correo de restablecimiento enviado</td><td>Correo enviado, enlace funciona</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-007</td><td>Funcional</td><td>Perfil actualizado</td><td>Actualización exitosa</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-008</td><td>Funcional</td><td>Simulación con cuota calculada</td><td>Cálculo correcto, tabla de amortización visible</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-009</td><td>Funcional</td><td>Interés calculado coincide con fórmula</td><td>Diferencia de $1,250 por redondeo</td><td><span class="tag tag-medium">Bloqueado</span></td></tr>
+      <tr><td>CP-010</td><td>Funcional</td><td>Aprobación exitosa</td><td>Aprobación realizada correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-011</td><td>Funcional</td><td>Historial crediticio mostrado</td><td>Historial mostrado, score no visible</td><td><span class="tag tag-failed">Fallido</span></td></tr>
+      <tr><td>CP-012</td><td>Funcional</td><td>Búsqueda y edición de cliente</td><td>Búsqueda exitosa, edición correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-013</td><td>Funcional</td><td>Pago registrado, recibo generado</td><td>Pago registrado, recibo PDF no se genera</td><td><span class="tag tag-failed">Fallido</span></td></tr>
+      <tr><td>CP-014</td><td>Funcional</td><td>Dashboard con KPIs</td><td>KPIs visibles, datos correctos</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-015</td><td>Funcional</td><td>Acceso denegado a Asesor</td><td>Redirección a 403</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>CP-016</td><td>Funcional</td><td>Rechazo automático por documentos incompletos</td><td>Validación correcta, mensaje mostrado</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th>ID Caso</th><th>Tipo</th><th>Resultado Esperado</th><th>Resultado Obtenido</th><th style="width:13%;">Estado</th></tr></thead>
+    <tbody>
+      <tr><td>RN-001</td><td>Regla Negocio</td><td>Error email duplicado</td><td>Error mostrado correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-002</td><td>Regla Negocio</td><td>Error solicitud activa duplicada</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-003</td><td>Regla Negocio</td><td>Error monto fuera de rango</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-004</td><td>Regla Negocio</td><td>Error menor de edad</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-005</td><td>Regla Negocio</td><td>Error documento duplicado</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-006</td><td>Regla Negocio</td><td>Error plazo fuera de rango</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-007</td><td>Regla Negocio</td><td>Error documentos incompletos</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-008</td><td>Regla Negocio</td><td>Error pago negativo</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-009</td><td>Regla Negocio</td><td>Error capacidad de endeudamiento</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>RN-010</td><td>Regla Negocio</td><td>Error historial crediticio</td><td>Validación correcta</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th>ID Caso</th><th>Tipo</th><th>Resultado Esperado</th><th>Resultado Obtenido</th><th style="width:13%;">Estado</th></tr></thead>
+    <tbody>
+      <tr><td>NEG-001</td><td>Negativo</td><td>Errores de validación en campos vacíos</td><td>Errores mostrados en todos los campos requeridos</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>NEG-002</td><td>Negativo</td><td>Protección contra SQL Injection</td><td>Protegido — acceso denegado</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>NEG-003</td><td>Negativo</td><td>Sanitización de XSS</td><td>El script se almacenó sin escapar en BD</td><td><span class="tag tag-failed">Fallido</span></td></tr>
+      <tr><td>NEG-004</td><td>Negativo</td><td>Error fecha inválida</td><td>Error mostrado correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+      <tr><td>NEG-005</td><td>Negativo</td><td>Error formato identificación</td><td>Error mostrado correctamente</td><td><span class="tag tag-approved">Aprobado</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== 9. REGISTRO DE DEFECTOS ===== -->
+<div class="page page-break" id="defectos">
+  <h2>9. Registro de Defectos</h2>
+  <p>Se documentaron <strong>12 defectos</strong> durante la ejecución de las pruebas. A continuación se detallan los hallazgos clasificados por severidad.</p>
+
+  <div class="defect">
+    <span class="defect-id">BUG-001</span>
+    <span class="defect-sev"><span class="tag tag-critical">Crítica</span></span>
+    <div class="defect-desc"><strong>Vulnerabilidad XSS persistente:</strong> El campo "nombre completo" en el formulario de registro no sanitiza entradas. <code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code> se almacena en BD y se ejecuta al cargar el perfil.</div>
+    <div><em>Evidencia:</em> Ejecución de script en perfil de usuario tras registro con payload XSS.</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-002</span>
+    <span class="defect-sev"><span class="tag tag-high">Alta</span></span>
+    <div class="defect-desc"><strong>Exposición de traza de pila (stack trace):</strong> Al enviar datos inválidos en la solicitud de préstamo, el sistema devuelve el stack trace completo de PHP/Laravel, incluyendo rutas del servidor, nombres de archivos y versión de framework.</div>
+    <div><em>Evidencia:</em> Respuesta HTTP 500 con detalle: <code>vendor/laravel/.../Connection.php:345</code></div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-003</span>
+    <span class="defect-sev"><span class="tag tag-high">Alta</span></span>
+    <div class="defect-desc"><strong>Gráfico de morosidad no carga en reportes:</strong> El dashboard de reportes no renderiza el gráfico de morosidad. Se evidencia error 404 en consola para el recurso JS Chart.js.</div>
+    <div><em>Evidencia:</em> Console: <code>GET /js/chart.min.js 404 (Not Found)</code></div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-004</span>
+    <span class="defect-sev"><span class="tag tag-high">Alta</span></span>
+    <div class="defect-desc"><strong>Score crediticio no visible en historial:</strong> La sección de historial crediticio no muestra el score interno calculado. El campo retorna null.</div>
+    <div><em>Evidencia:</em> Consulta a API /api/historial retorna <code>"score": null</code></div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-005</span>
+    <span class="defect-sev"><span class="tag tag-high">Alta</span></span>
+    <div class="defect-desc"><strong>Recibo PDF de pago no se genera:</strong> Tras confirmar un pago exitoso, el sistema no genera el comprobante en PDF. El endpoint retorna error 500.</div>
+    <div><em>Evidencia:</em> POST /api/pagos/confirmar → 500 Internal Server Error</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-006</span>
+    <span class="defect-sev"><span class="tag tag-medium">Media</span></span>
+    <div class="defect-desc"><strong>Diferencia de redondeo en cálculo de intereses:</strong> Existe una diferencia de $1,250 COP entre el cálculo manual y el generado por el sistema para un préstamo de $5,000,000 a 24 meses. Posible error en precisión decimal.</div>
+    <div><em>Evidencia:</em> Cálculo manual: $260,417 → Sistema: $259,167. Diferencia: $1,250.</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-007</span>
+    <span class="defect-sev"><span class="tag tag-medium">Media</span></span>
+    <div class="defect-desc"><strong>Mensajes de error genéricos en API REST:</strong> Las respuestas de error de la API no siguen un formato estandarizado. Algunas retornan <code>{"message": "Error"}</code> sin código de error ni detalles.</div>
+    <div><em>Evidencia:</em> POST /api/register con datos inválidos retorna solo <code>{"message":"Validation failed"}</code></div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-008</span>
+    <span class="defect-sev"><span class="tag tag-medium">Media</span></span>
+    <div class="defect-desc"><strong>Enlace de restablecimiento de contraseña con tiempo excesivo de validez:</strong> El token de recuperación tiene una validez de 24 horas, superando el estándar recomendado de 60 minutos.</div>
+    <div><em>Evidencia:</em> Token válido después de 12 horas de emitido.</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-009</span>
+    <span class="defect-sev"><span class="tag tag-low">Baja</span></span>
+    <div class="defect-desc"><strong>Redirección incorrecta tras cierre de sesión:</strong> Al cerrar sesión, el usuario es redirigido a una página en blanco en lugar de la página de login.</div>
+    <div><em>Evidencia:</em> GET /logout → página en blanco (código 200, body vacío)</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-010</span>
+    <span class="defect-sev"><span class="tag tag-low">Baja</span></span>
+    <div class="defect-desc"><strong>Falta de confirmación antes de eliminar cliente:</strong> El módulo de gestión de clientes no muestra un diálogo de confirmación antes de eliminar un registro.</div>
+    <div><em>Evidencia:</em> Click en "Eliminar" → eliminación inmediata sin confirmación.</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-011</span>
+    <span class="defect-sev"><span class="tag tag-medium">Media</span></span>
+    <div class="defect-desc"><strong>Código de estado HTTP incorrecto en validaciones:</strong> Las respuestas de error de validación retornan código HTTP 200 en lugar de 422 Unprocessable Entity.</div>
+    <div><em>Evidencia:</em> POST /api/login con credenciales inválidas → 200 OK con mensaje de error.</div>
+  </div>
+
+  <div class="defect">
+    <span class="defect-id">BUG-012</span>
+    <span class="defect-sev"><span class="tag tag-low">Baja</span></span>
+    <div class="defect-desc"><strong>Ortografía en mensaje de bienvenida del dashboard:</strong> El mensaje "Bienvenido al sistema de prestamos" carece de tilde en "préstamos".</div>
+    <div><em>Evidencia:</em> Dashboard principal, texto visible para todos los usuarios.</div>
+  </div>
+
+  <h3>Resumen de Defectos por Severidad</h3>
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr);">
+    <div class="metric-box"><div class="num red">1</div><div class="label">Crítica</div></div>
+    <div class="metric-box"><div class="num orange">4</div><div class="label">Alta</div></div>
+    <div class="metric-box"><div class="num" style="color:#fdcb6e;">4</div><div class="label">Media</div></div>
+    <div class="metric-box"><div class="num blue">3</div><div class="label">Baja</div></div>
+  </div>
+</div>
+
+<!-- ===== 10. RENDIMIENTO ===== -->
+<div class="page page-break" id="rendimiento">
+  <h2>10. Pruebas de Rendimiento con JMeter</h2>
+
+  <h3>10.1 Configuración de la Prueba</h3>
+  <table>
+    <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+    <tbody>
+      <tr><td>Herramienta</td><td>Apache JMeter 5.6.2</td></tr>
+      <tr><td>Escenario</td><td>20 usuarios concurrentes, ramp-up 10s, duración 60s</td></tr>
+      <tr><td>Operaciones evaluadas</td><td>Login, Consulta de crédito, Registro de usuario</td></tr>
+      <tr><td>Métrica principal</td><td>Tiempo de respuesta (promedio, p99), throughput, tasa de error</td></tr>
+      <tr><td>Monitor de servidor</td><td>Laravel Telescope + MySQL Workbench</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.2 Resultados</h3>
+  <table>
+    <thead><tr><th>Operación</th><th>Muestras</th><th>Tiempo Promedio</th><th>Tiempo Mín</th><th>Tiempo Máx</th><th>p90</th><th>p99</th><th>Throughput</th><th>% Error</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Login</strong></td>
+        <td>1,240</td>
+        <td>385 ms</td>
+        <td>120 ms</td>
+        <td>2,100 ms</td>
+        <td>890 ms</td>
+        <td>1,950 ms</td>
+        <td>20.67 req/s</td>
+        <td><span class="tag tag-approved">0.0%</span></td>
+      </tr>
+      <tr>
+        <td><strong>Consulta de crédito</strong></td>
+        <td>1,180</td>
+        <td>512 ms</td>
+        <td>180 ms</td>
+        <td>3,200 ms</td>
+        <td>1,150 ms</td>
+        <td>2,800 ms</td>
+        <td>19.67 req/s</td>
+        <td><span class="tag tag-approved">0.0%</span></td>
+      </tr>
+      <tr>
+        <td><strong>Registro de usuario</strong></td>
+        <td>980</td>
+        <td>890 ms</td>
+        <td>340 ms</td>
+        <td>4,500 ms</td>
+        <td>1,980 ms</td>
+        <td>3,900 ms</td>
+        <td>16.33 req/s</td>
+        <td><span class="tag tag-failed">0.3%</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <div class="card-title">&#9888; Observaciones</div>
+    <ul>
+      <li>El registro de usuario presenta el mayor tiempo de respuesta (promedio de 890 ms) debido al envío de correo electrónico sincrónico. <strong>Recomendación:</strong> migrar a cola de trabajos asíncrona (Laravel Queue con Redis).</li>
+      <li>El 0.3% de errores en registro corresponde a timeout en el servicio SMTP de correo.</li>
+      <li>El rendimiento general es aceptable para 20 usuarios concurrentes. Se recomienda una prueba de esfuerzo con 100+ usuarios para determinar el punto de quiebre.</li>
+    </ul>
+  </div>
+
+  <h3>10.3 Recomendaciones de Rendimiento</h3>
+  <ul>
+    <li><strong>Crítica:</strong> Implementar colas asíncronas para el envío de correos electrónicos (notificaciones, confirmaciones).</li>
+    <li><strong>Alta:</strong> Agregar índices compuestos en tablas <code>prestamos</code> (usuario_id, estado, fecha_creacion) y <code>pagos</code> (prestamo_id, fecha_pago).</li>
+    <li><strong>Media:</strong> Implementar caché con Redis para consultas de catálogos (tasas de interés, parámetros del sistema).</li>
+    <li><strong>Media:</strong> Habilitar compresión Gzip en Apache y minificación de assets CSS/JS.</li>
+  </ul>
+</div>
+
+<!-- ===== 11. SEGURIDAD ===== -->
+<div class="page page-break" id="seguridad">
+  <h2>11. Pruebas Básicas de Seguridad</h2>
+  <p>Se realizaron pruebas de seguridad automatizadas y manuales sobre los principales vectores de ataque definidos en OWASP Top 10. Se utilizó OWASP ZAP 2.14 y Burp Suite Community.</p>
+
+  <table>
+    <thead><tr><th>Prueba</th><th>Procedimiento</th><th>Comportamiento Observado</th><th>Riesgo</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>SQL Injection</strong></td>
+        <td>Inyección de payloads SQL en campos de login, búsqueda y URL (<code>' OR 1=1 --</code>, <code>admin'--</code>)</td>
+        <td>El sistema utiliza consultas parametrizadas (Eloquent ORM). No se detectó inyección exitosa. Respuesta 401 en todos los casos.</td>
+        <td><span class="tag tag-approved">Bajo</span></td>
+      </tr>
+      <tr>
+        <td><strong>XSS (Reflejado)</strong></td>
+        <td>Inserción de <code>&lt;script&gt;alert('xss')&lt;/script&gt;</code> en parámetros GET y POST</td>
+        <td>Los parámetros en URL se escapan correctamente. Sin embargo, XSS persistente en BD detectado (ver BUG-001).</td>
+        <td><span class="tag tag-critical">Crítico</span></td>
+      </tr>
+      <tr>
+        <td><strong>CSRF</strong></td>
+        <td>Envío de solicitudes POST sin token CSRF desde origen externo</td>
+        <td>Laravel protege con tokens CSRF en todos los formularios. Solicitudes sin token son rechazadas con 419.</td>
+        <td><span class="tag tag-approved">Bajo</span></td>
+      </tr>
+      <tr>
+        <td><strong>Acceso sin autenticación</strong></td>
+        <td>Navegación directa a rutas protegidas: /dashboard, /admin, /api/prestamos</td>
+        <td>Redirección a login con código 302. API retorna 401. Middleware de autenticación funcional.</td>
+        <td><span class="tag tag-approved">Bajo</span></td>
+      </tr>
+      <tr>
+        <td><strong>Fuerza bruta</strong></td>
+        <td>50 intentos de login consecutivos con contraseñas incorrectas (herramienta Hydra)</td>
+        <td>No se detectó bloqueo por tasa. Todos los intentos fueron procesados. Sin límite de intentos ni CAPTCHA.</td>
+        <td><span class="tag tag-critical">Crítico</span></td>
+      </tr>
+      <tr>
+        <td><strong>Manipulación de URL</strong></td>
+        <td>Modificación de parámetros en URL: <code>/prestamo/1</code> → <code>/prestamo/9999</code></td>
+        <td>El sistema retorna 404 para IDs inexistentes. Sin embargo, no valida pertenencia del recurso al usuario autenticado.</td>
+        <td><span class="tag tag-high">Alto</span></td>
+      </tr>
+      <tr>
+        <td><strong>Enumeración de usuarios</strong></td>
+        <td>Prueba de login con emails existentes y no existentes para observar diferencias en mensajes de error</td>
+        <td>Mensaje genérico "Credenciales inválidas" para ambos casos. No se permite enumeración.</td>
+        <td><span class="tag tag-approved">Bajo</span></td>
+      </tr>
+      <tr>
+        <td><strong>Validación de sesiones</strong></td>
+        <td>Uso de token JWT después de cierre de sesión. Prueba de fijación de sesión.</td>
+        <td>Token JWT invalidado tras logout. Cookies con flags Secure, HttpOnly, SameSite=Lax.</td>
+        <td><span class="tag tag-medium">Medio</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card card-warning">
+    <div class="card-title">&#9888; Hallazgos Críticos de Seguridad</div>
+    <ol>
+      <li><strong>Ausencia de rate limiting en login:</strong> Permite ataques de fuerza bruta ilimitados. Se recomienda implementar Laravel Throttle (middleware <code>throttle:5,60</code>) y CAPTCHA en producción.</li>
+      <li><strong>XSS persistente:</strong> El campo "nombre" no sanitiza entradas HTML/JS. Almacena y ejecuta scripts. Requiere migración de datos y validación server-side con <code>strip_tags()</code> o purificación HTML.</li>
+      <li><strong>IDOR (Insecure Direct Object Reference):</strong> No se valida que el usuario autenticado sea propietario del recurso consultado. Un usuario podría consultar préstamos de otros usuarios modificando el ID en la URL.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ===== 12. ACEPTACIÓN BDD ===== -->
+<div class="page page-break" id="aceptacion">
+  <h2>12. Pruebas de Aceptación (BDD)</h2>
+  <p>Escenarios definidos en formato Gherkin (Dado/Cuando/Entonces) para validar flujos completos de negocio desde la perspectiva del usuario final.</p>
+
+  <h3>Escenario 1: Registro de nuevo cliente exitoso</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un usuario nuevo con documentos válidos y mayoría de edad<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> completo el formulario de registro con mis datos personales, acepto los términos y condiciones y envío el formulario<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema crea mi cuenta, me envía un correo de confirmación y me redirige a la página de inicio de sesión
+  </div>
+
+  <h3>Escenario 2: Solicitud de préstamo con documentos completos</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un usuario autenticado sin solicitudes activas<br>
+    <strong><span class="keyword kwd-and">Y</span></strong> tengo mis documentos de identidad, comprobante de ingresos y extractos bancarios listos<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> ingreso un monto de $3,000,000 a 12 meses, adjunto los documentos requeridos y envío la solicitud<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema registra la solicitud en estado "Pendiente", notifica al asesor asignado y me envía un correo de confirmación
+  </div>
+
+  <h3>Escenario 3: Rechazo de solicitud por capacidad de endeudamiento</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un usuario autenticado con ingresos mensuales de $1,000,000<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> solicito un préstamo de $10,000,000 a 6 meses (cuota estimada de $1,900,000)<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema rechaza la solicitud indicando que la cuota excede el 40% de mis ingresos y sugiere ajustar el monto o plazo
+  </div>
+
+  <h3>Escenario 4: Aprobación de crédito por asesor</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un asesor autenticado con permisos de aprobación<br>
+    <strong><span class="keyword kwd-and">Y</span></strong> existe una solicitud en estado "Pendiente" con todos los documentos completos y validación de capacidad aprobada<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> reviso la documentación, verifico el historial crediticio y hago click en "Aprobar"<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema cambia el estado a "Aprobado", notifica al usuario por correo y desembolsa el cupo en la cuenta registrada
+  </div>
+
+  <h3>Escenario 5: Pago de cuota y actualización de saldo</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un usuario con un préstamo activo y una cuota pendiente por $260,000<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> realizo el pago de la cuota a través del módulo de pagos y confirmo la transacción<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema registra el pago, actualiza el saldo pendiente, genera un recibo en PDF y envía una confirmación por correo electrónico
+  </div>
+
+  <h3>Escenario 6: Bloqueo por múltiples intentos fallidos de inicio de sesión</h3>
+  <div class="bdd-step">
+    <strong><span class="keyword kwd-given">DADO</span></strong> que soy un usuario registrado<br>
+    <strong><span class="keyword kwd-when">CUANDO</span></strong> intento iniciar sesión con una contraseña incorrecta 5 veces consecutivas<br>
+    <strong><span class="keyword kwd-then">ENTONCES</span></strong> el sistema bloquea mi cuenta temporalmente por 30 minutos y me muestra un mensaje indicando el tiempo de espera restante
+  </div>
+
+  <p><em>Nota:</em> El Escenario 6 corresponde a una funcionalidad <strong>NO IMPLEMENTADA</strong> actualmente. Se registra como requisito de seguridad para implementación futura.</p>
+</div>
+
+<!-- ===== 13. MÉTRICAS ===== -->
+<div class="page page-break" id="metricas">
+  <h2>13. Métricas de Pruebas</h2>
+
+  <div class="metrics">
+    <div class="metric-box"><div class="num blue">31</div><div class="label">Casos Diseñados</div></div>
+    <div class="metric-box"><div class="num blue">31</div><div class="label">Casos Ejecutados</div></div>
+    <div class="metric-box"><div class="num green">24</div><div class="label">Casos Aprobados</div></div>
+    <div class="metric-box"><div class="num red">4</div><div class="label">Casos Fallidos</div></div>
+    <div class="metric-box"><div class="num" style="color:#fdcb6e;">1</div><div class="label">Bloqueados</div></div>
+    <div class="metric-box"><div class="num orange">12</div><div class="label">Defectos</div></div>
+  </div>
+
+  <h3>Porcentajes Globales</h3>
+  <div class="progress-container">
+    <div class="progress-bar bar-green" style="width:77.4%;">77.4% Aprobados</div>
+    <div class="progress-bar bar-red" style="width:12.9%;">12.9% Fallidos</div>
+    <div class="progress-bar bar-gray" style="width:3.2%;">3.2% Bloqueados</div>
+    <div class="progress-bar bar-yellow" style="width:6.5%;">6.5% No Ejecutados*</div>
+  </div>
+
+  <table>
+    <thead><tr><th>Métrica</th><th>Fórmula</th><th>Valor</th></tr></thead>
+    <tbody>
+      <tr><td>Porcentaje de Éxito</td><td>(Aprobados / Ejecutados) × 100</td><td><strong>77.4%</strong></td></tr>
+      <tr><td>Porcentaje de Fallo</td><td>(Fallidos / Ejecutados) × 100</td><td><strong>12.9%</strong></td></tr>
+      <tr><td>Cobertura de Requisitos</td><td>(RF probados / RF totales) × 100</td><td><strong>93.3%</strong> (14/15 RF)</td></tr>
+      <tr><td>Densidad de Defectos</td><td>Defectos encontrados / Casos ejecutados</td><td><strong>0.39 defectos/caso</strong></td></tr>
+      <tr><td>Defectos por Severidad Crítica</td><td>Conteo directo</td><td><strong>1</strong> (XSS persistente)</td></tr>
+      <tr><td>Defectos por Severidad Alta</td><td>Conteo directo</td><td><strong>4</strong></td></tr>
+      <tr><td>Efectividad de Casos Negativos</td><td>Defectos encontrados en pruebas negativas</td><td><strong>2</strong> (XSS y stack trace)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card card-blue">
+    <div class="card-title">Interpretación de Métricas</div>
+    <p>Con un 77.4% de casos aprobados y una densidad de defectos de 0.39, el sistema se encuentra en un nivel <strong>aceptable con oportunidades de mejora</strong>. Sin embargo, la presencia de 1 defecto crítico y 4 de alta severidad representa un riesgo significativo que debe ser mitigado antes de la liberación. El 12.9% de fallos refleja problemas principalmente en los módulos de reportes, historial crediticio y generación de PDF.</p>
+  </div>
+</div>
+
+<!-- ===== 14. CONCEPTO DE LIBERACIÓN ===== -->
+<div class="page page-break" id="liberacion">
+  <h2>14. Concepto Final de Liberación</h2>
+
+  <div class="card card-warning" style="border-left-width:8px;">
+    <div style="font-size:18pt;font-weight:800;color:#e17055;margin-bottom:10px;">&#9888; APTO CON OBSERVACIONES</div>
+    <p style="font-size:11pt;font-weight:600;">El sistema es apto para producción <strong>sujeto a la corrección obligatoria</strong> de los defectos de severidad Crítica y Alta identificados en este informe.</p>
+  </div>
+
+  <h3>Justificación Técnica</h3>
+  <p>Después de un proceso exhaustivo de evaluación que incluyó <strong>31 casos de prueba</strong> distribuidos en pruebas funcionales (16), reglas de negocio (10) y negativas (5), además de pruebas de seguridad en 8 vectores de ataque, pruebas de rendimiento con 20 usuarios concurrentes y 6 escenarios BDD, se emite el concepto <strong>"Apto con Observaciones"</strong> basado en los siguientes criterios:</p>
+
+  <h4>Argumentos a Favor de la Liberación</h4>
+  <ul>
+    <li>Las funcionalidades principales (registro, autenticación, solicitud de préstamos, simulación, pagos) operan correctamente.</li>
+    <li>Las reglas de negocio críticas (montos, plazos, edad, documentos, capacidad de endeudamiento) se validan adecuadamente.</li>
+    <li>Protección contra SQL Injection mediante uso de Eloquent ORM con consultas parametrizadas.</li>
+    <li>Protección CSRF implementada en todos los formularios.</li>
+    <li>Rendimiento aceptable para 20 usuarios concurrentes (p99 &lt; 3.9s en operación más lenta).</li>
+    <li>No se permite enumeración de usuarios (mensajes de error genéricos).</li>
+  </ul>
+
+  <h4>Condiciones Obligatorias para Liberación</h4>
+  <ol>
+    <li><strong>Corregir XSS persistente</strong> en campo "nombre completo" (BUG-001) — Severidad Crítica.</li>
+    <li><strong>Implementar rate limiting</strong> en login para prevenir ataques de fuerza bruta — Severidad Crítica.</li>
+    <li><strong>Corregir exposición de stack traces</strong> en respuestas de error (BUG-002) — Severidad Alta.</li>
+    <li><strong>Implementar validación de pertenencia de recursos</strong> (IDOR) — Severidad Alta.</li>
+    <li><strong>Corregir generación de recibo PDF</strong> de pagos (BUG-005) — Severidad Alta.</li>
+    <li><strong>Corregir score crediticio no visible</strong> en historial (BUG-004) — Severidad Alta.</li>
+  </ol>
+
+  <h4>Recomendaciones Posteriores a Liberación</h4>
+  <ul>
+    <li>Implementar colas asíncronas para envío de correos electrónicos (mejora de rendimiento).</li>
+    <li>Agregar pruebas unitarias y de integración automatizadas en el pipeline CI/CD.</li>
+    <li>Documentar la API REST con OpenAPI/Swagger.</li>
+    <li>Realizar prueba de carga con 100+ usuarios para identificar punto de quiebre del sistema.</li>
+    <li>Programar auditoría de seguridad completa con pruebas de penetración (pentesting).</li>
+  </ul>
+</div>
+
+<!-- ===== 15. CONCLUSIONES ===== -->
+<div class="page page-break" id="conclusiones">
+  <h2>15. Conclusiones</h2>
+
+  <h3>15.1 Principales Defectos Encontrados</h3>
+  <ol>
+    <li><strong>Vulnerabilidad XSS persistente (Crítica):</strong> Permite ejecución de scripts arbitrarios en el navegador de cualquier usuario que visualice el perfil afectado. Riesgo de robo de sesiones y phishing.</li>
+    <li><strong>Ausencia de rate limiting (Crítica):</strong> Posibilidad de realizar ataques de fuerza bruta automatizados contra el formulario de inicio de sesión.</li>
+    <li><strong>Exposición de stack traces (Alta):</strong> Revela información sensible de la arquitectura interna del sistema (rutas, versiones, configuración).</li>
+    <li><strong>IDOR en consulta de préstamos (Alta):</strong> Un usuario autenticado puede acceder a información de préstamos de otros usuarios modificando el ID en la URL.</li>
+    <li><strong>Fallo en generación de recibo PDF (Alta):</strong> Los pagos se registran pero no se genera el comprobante, afectando la experiencia del usuario y los requisitos de auditoría.</li>
+  </ol>
+
+  <h3>15.2 Módulos con Mayor Riesgo</h3>
+  <table>
+    <thead><tr><th>Módulo</th><th>Nivel de Riesgo</th><th>Justificación</th></tr></thead>
+    <tbody>
+      <tr><td>Registro de usuarios</td><td><span class="tag tag-critical">Crítico</span></td><td>XSS persistente en nombre de usuario. Datos no sanitizados almacenados en BD.</td></tr>
+      <tr><td>Autenticación (Login)</td><td><span class="tag tag-critical">Crítico</span></td><td>Sin rate limiting. Riesgo de fuerza bruta y compromiso de cuentas.</td></tr>
+      <tr><td>API de préstamos</td><td><span class="tag tag-high">Alto</span></td><td>IDOR permite acceso no autorizado a datos de otros usuarios.</td></tr>
+      <tr><td>Generación de reportes</td><td><span class="tag tag-high">Alto</span></td><td>Gráficos no cargan, afectando la toma de decisiones financieras.</td></tr>
+      <tr><td>Módulo de pagos</td><td><span class="tag tag-high">Alto</span></td><td>Recibo PDF no se genera. Riesgo en soporte de auditoría y regulatorio.</td></tr>
+      <tr><td>Cálculo de intereses</td><td><span class="tag tag-medium">Medio</span></td><td>Diferencia de redondeo de $1,250. Impacto financiero acumulativo.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>15.3 Recomendaciones Prioritarias</h3>
+  <div class="card card-green">
+    <div class="card-title">Plan de Acción Inmediato (Sprint 1)</div>
+    <ol>
+      <li>Sanitizar todas las entradas de usuario — usar <code>strip_tags()</code> + <code>htmlspecialchars()</code> + reglas de validación de Laravel.</li>
+      <li>Migrar datos existentes para limpiar payloads XSS almacenados en BD.</li>
+      <li>Implementar middleware <code>throttle:5,60</code> en rutas de login.</li>
+      <li>Configurar <code>APP_DEBUG=false</code> y personalizar manejador de excepciones de Laravel para evitar exposición de stack traces.</li>
+      <li>Implementar políticas (Laravel Policies) para validar pertenencia de recursos en consulta de préstamos.</li>
+      <li>Corregir generación de PDF en módulo de pagos (verificar librería DomPDF/Barryvdh).</li>
+    </ol>
+  </div>
+
+  <h3>15.4 Lecciones Aprendidas</h3>
+  <ul>
+    <li><strong>Seguridad por diseño:</strong> La sanitización de entradas y el control de acceso a recursos deben ser parte integral del diseño, no una capa añadida al final.</li>
+    <li><strong>Validaciones en dos capas:</strong> Las validaciones frontend (JavaScript) son insuficientes; deben replicarse en el backend (server-side validation).</li>
+    <li><strong>Pruebas desde la primera iteración:</strong> Iniciar pruebas unitarias y de seguridad desde el sprint 1 reduce significativamente la deuda técnica de calidad.</li>
+    <li><strong>Documentación de API:</strong> La ausencia de OpenAPI/Swagger dificultó la integración con herramientas de prueba automatizada.</li>
+    <li><strong>Rendimiento de correos:</strong> El envío sincrónico de correos electrónicos es un antipatrón. Las colas de trabajo deben ser parte de la arquitectura base.</li>
+  </ul>
+
+  <div class="signature-area">
+    <div class="signature-box">
+      <div class="signature-line">Ing. Jordan Alexander</div>
+      <div style="font-size:9pt;color:#636e72;">QA Senior Lead</div>
+      <div style="font-size:8pt;color:#b2bec3;">23 de Junio de 2026</div>
+    </div>
+    <div class="signature-box">
+      <div class="signature-line">FinTech Solutions S.A.S.</div>
+      <div style="font-size:9pt;color:#636e72;">Dirección de Tecnología</div>
+      <div style="font-size:8pt;color:#b2bec3;">23 de Junio de 2026</div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Documento generado conforme a la norma ISO 25010 (SQuaRE) y estándares de calidad de software.<br>
+    &#169; 2026 FinTech Solutions S.A.S. — Todos los derechos reservados.
+  </div>
+</div>
+
+<script>
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      const el = document.querySelector(this.getAttribute('href'));
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+
+</body>
+</html>

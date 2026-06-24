@@ -1,0 +1,114 @@
+version: '3.8'
+
+services:
+  app:
+    image: creditosfaciles/app:latest
+    container_name: creditosfaciles_app
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - APP_ENV=production
+      - APP_URL=https://creditosfaciles.co
+      - DB_HOST=db
+      - DB_USER=creditos_user
+      - DB_PASS=${DB_PASS}
+      - DB_NAME=creditosfaciles_db
+      - JWT_SECRET=${JWT_SECRET}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - storage_data:/var/www/html/storage
+      - uploads_data:/var/www/html/uploads
+      - ./docker/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - creditos_network
+
+  db:
+    image: mysql:8.0
+    container_name: creditosfaciles_db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASS}
+      - MYSQL_DATABASE=creditosfaciles_db
+      - MYSQL_USER=creditos_user
+      - MYSQL_PASSWORD=${DB_PASS}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 5s
+      retries: 10
+    networks:
+      - creditos_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: creditosfaciles_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - creditos_network
+
+  queue-worker:
+    image: creditosfaciles/app:latest
+    container_name: creditosfaciles_queue
+    restart: unless-stopped
+    environment:
+      - DB_HOST=db
+      - DB_USER=creditos_user
+      - DB_PASS=${DB_PASS}
+      - DB_NAME=creditosfaciles_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
+    command: php api/queue-worker.php --daemon
+    depends_on:
+      redis:
+        condition: service_started
+    networks:
+      - creditos_network
+
+  ssl-renew:
+    image: neilpang/acme.sh:latest
+    container_name: creditosfaciles_ssl
+    restart: unless-stopped
+    environment:
+      - CERT_HOME=/acme.sh
+      - DOMAIN=${DOMAIN:-creditosfaciles.co}
+      - EMAIL=${SSL_EMAIL:-admin@creditosfaciles.co}
+    volumes:
+      - ./docker/ssl:/acme.sh/ssl
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: daemon
+    networks:
+      - creditos_network
+
+volumes:
+  db_data:
+  storage_data:
+  uploads_data:
+
+networks:
+  creditos_network:
+    driver: bridge

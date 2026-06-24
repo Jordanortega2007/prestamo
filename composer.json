@@ -1,0 +1,19 @@
+{
+    "name": "creditosfaciles/app",
+    "description": "Créditos Fáciles - Préstamos en Línea",
+    "type": "project",
+    "require": {
+        "php": ">=8.0",
+        "phpmailer/phpmailer": "^6.9",
+        "predis/predis": "2.2"
+    },
+    "config": {
+        "vendor-dir": "vendor",
+        "optimize-autoloader": true
+    },
+    "autoload": {
+        "classmap": [
+            "lib/"
+        ]
+    }
+}
